@@ -51,7 +51,11 @@ const estimateWidth = (field: TemplateField): number => {
 };
 
 export const templateFieldService = {
-  async getByTemplate(templateId: string): Promise<TemplateField[]> {
+  async getByTemplate(
+    templateId: string,
+    templateWidth: number,
+    templateHeight: number,
+  ): Promise<TemplateField[]> {
     const response = await apiClient.get<TemplateFieldApi[]>(`/internal/template-fields/template/${templateId}`);
     return response.data.map((f) => ({
       _id: f._id,
@@ -60,22 +64,29 @@ export const templateFieldService = {
       type: fromApiType(f.type),
       placeholder: f.defaultValue || '',
       required: !!f.required,
-      xPosition: f.posX,
-      yPosition: f.posY,
+      // Backend almacena píxeles; convertimos a porcentaje (0-100) para el editor canvas
+      xPosition: templateWidth > 0 ? (f.posX / templateWidth) * 100 : f.posX,
+      yPosition: templateHeight > 0 ? (f.posY / templateHeight) * 100 : f.posY,
       fontSize: f.fontSize,
       color: f.fontColor || '#000000',
     }));
   },
 
-  async replaceForTemplate(templateId: string, fields: TemplateField[]): Promise<void> {
+  async replaceForTemplate(
+    templateId: string,
+    fields: TemplateField[],
+    templateWidth: number,
+    templateHeight: number,
+  ): Promise<void> {
     const cleaned = fields.map((field) => ({
       name: field.name.trim(),
       label: field.label.trim(),
       type: toApiType(field.type),
       required: !!field.required,
       defaultValue: field.placeholder || undefined,
-      posX: Number(field.xPosition.toFixed(2)),
-      posY: Number(field.yPosition.toFixed(2)),
+      // Convertimos de porcentaje (0-100) a píxeles absolutos que espera el backend
+      posX: Math.round((field.xPosition / 100) * templateWidth),
+      posY: Math.round((field.yPosition / 100) * templateHeight),
       width: estimateWidth(field),
       height: Math.max(24, Math.round(field.fontSize * 1.8)),
       fontSize: field.fontSize,

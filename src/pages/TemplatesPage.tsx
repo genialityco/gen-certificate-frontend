@@ -37,7 +37,7 @@ export function TemplatesPage() {
       setSaving(true);
       const { fields = [], ...templatePayload } = formData;
       const createdTemplate = await templateService.create(templatePayload);
-      await templateFieldService.replaceForTemplate(createdTemplate._id, fields);
+      await templateFieldService.replaceForTemplate(createdTemplate._id, fields, createdTemplate.width, createdTemplate.height);
       await loadTemplates();
       setIsCreating(false);
       alert('Plantilla creada exitosamente');
@@ -55,7 +55,7 @@ export function TemplatesPage() {
       setSaving(true);
       const { fields = [], ...templatePayload } = formData;
       await templateService.update(editingId, templatePayload);
-      await templateFieldService.replaceForTemplate(editingId, fields);
+      await templateFieldService.replaceForTemplate(editingId, fields, formData.width, formData.height);
       await loadTemplates();
       setEditingId(null);
       setEditingTemplate(null);
@@ -203,7 +203,7 @@ export function TemplatesPage() {
                           setEditingId(template._id);
                           setEditingTemplate(template);
                           try {
-                            const fields = await templateFieldService.getByTemplate(template._id);
+                            const fields = await templateFieldService.getByTemplate(template._id, template.width, template.height);
                             setEditingFields(fields);
                           } catch {
                             setEditingFields([]);
